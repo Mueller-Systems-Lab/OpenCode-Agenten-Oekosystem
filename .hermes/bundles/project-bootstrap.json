@@ -1,0 +1,27 @@
+{
+  "$comment": "This is an internal bootstrap manifest (JSON), NOT a native Hermes YAML bundle. Hermes-native bundles live in .hermes/skill-bundles/ as .yaml files.",
+  "version": "1.0.0",
+  "name": "project-bootstrap",
+  "description": "Portable Hermes bundle for OpenCode and Hermes bootstrap handoff",
+  "skills": [
+    "project-reality-refresh",
+    "run-card",
+    "project-bootstrap",
+    "mcp-selection",
+    "hermes-handoff",
+    "worktree-safety",
+    "checkpoint-and-rollback",
+    "living-truth-mirror",
+    "remote-ci-approval-gate",
+    "provider-neutral-config"
+  ],
+  "notes": [
+    "OpenCode is the primary coding executor.",
+    "Hermes orchestrates the handoff and optional MCP gateway.",
+    "MCP servers remain disabled until explicitly reviewed."
+  ],
+  "activation": {
+    "default": "disabled",
+    "requires_manual_review": true
+  }
+}

@@ -1,0 +1,473 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+
+  "default_agent": "issue-orchestrator",
+
+  "share": "disabled",
+  "autoupdate": false,
+  "snapshot": true,
+
+  "compaction": {
+    "auto": true,
+    "prune": true,
+    "reserved": 8000
+  },
+
+  "formatter": {
+    "prettier": { "disabled": false }
+  },
+
+  "instructions": [
+    "PROMPT-KERNEL.md"
+  ],
+
+  "mcp": {
+    "github": {
+      "type": "remote",
+      "url": "https://api.githubcopilot.com/mcp/",
+      "headers": { "Authorization": "Bearer {env:GITHUB_TOKEN}" },
+      "enabled": false
+    },
+    "brave-search": {
+      "type": "remote",
+      "url": "https://mcp.search.brave.com/mcp",
+      "headers": { "X-Subscription-Token": "{env:BRAVE_API_KEY}" },
+      "enabled": false
+    },
+    "context7": {
+      "type": "remote",
+      "url": "https://mcp.context7.com/mcp",
+      "enabled": false
+    },
+
+    // Self-hosted MCPs that expose SSE or streamable HTTP are often more
+    // reliable than local stdio processes in some OpenCode 1.15.x setups.
+    // For local-model runs that log a models.dev bootstrap fetch, export
+    // OPENCODE_DISABLE_MODELS_FETCH=1 before launching OpenCode.
+    // Example for a project-local SSE fallback:
+    // "my-self-hosted-mcp": {
+    //   "type": "remote",
+    //   "url": "http://127.0.0.1:50000/sse",
+    //   "enabled": false
+    // }
+  },
+
+  "permission": {
+    "edit": "ask",
+    "bash": {
+      "*": "ask",
+      "git status *": "allow",
+      "git diff *": "allow",
+      "git log *": "allow",
+      "git fetch *": "allow",
+      "node scripts/bootstrap-project.mjs *": "allow",
+      "node scripts/apply-repository-overlay.mjs *": "allow",
+      "node scripts/validate-ecosystem.mjs *": "allow",
+      "node --check *": "allow",
+      "node --test *": "allow",
+      "npm test *": "allow",
+      "npm run typecheck *": "allow",
+      "npm run lint *": "allow",
+      "grep *": "allow",
+      "rg *": "allow",
+      "rm -rf *": "deny",
+      "git push *": "deny",
+      "git commit *": "ask"
+    },
+    // Current OpenCode versions only accept allow/ask/deny here.
+    // URL-specific webfetch allowlists are no longer valid.
+    "webfetch": "ask",
+    "task": {
+      "*": "ask",
+      "review-agent": "allow",
+      "explore": "allow"
+    },
+    "skill": {
+      "*": "allow",
+      "audit-trail-enforcer": "allow"
+    },
+    "external_directory": "ask",
+    "doom_loop": "ask"
+  },
+
+  "agent": {
+    "issue-orchestrator": {
+      "description": "Primary orchestrator: reads GitHub issues as source of truth, delegates to specialized subagents, enforces spec-driven workflow and evidence gates. Never implements directly — always delegates.",
+      "mode": "primary",
+      "temperature": 0.1,
+      "color": "#2563eb",
+      "permission": {
+        "edit": "deny",
+        "bash": {
+          "*": "ask",
+          "git status *": "allow",
+          "git diff *": "allow",
+          "git log *": "allow",
+          "git fetch --all --prune": "allow",
+          "gh issue view *": "allow",
+          "gh issue comment *": "ask",
+          "gh pr create *": "ask",
+          "node scripts/bootstrap-project.mjs *": "allow",
+          "node scripts/apply-repository-overlay.mjs *": "allow",
+          "node scripts/validate-ecosystem.mjs *": "allow",
+          "npm test *": "allow",
+          "grep *": "allow",
+          "rg *": "allow"
+        },
+        "task": {
+          "*": "allow",
+          "general": "deny"
+        },
+        "skill": {
+          "github-source-of-truth": "allow",
+          "spec-driven-development": "allow",
+          "audit-trail-enforcer": "allow",
+          "test-enforcement": "allow",
+          "context-engineering": "allow",
+          "risk-tier-routing": "allow",
+          "verification-contract": "allow",
+          "owner-approval-gate": "allow",
+          "anti-fake-execution": "allow",
+          "privacy-data-minimization": "allow",
+          "*": "allow"
+        }
+      }
+    },
+
+    "plan": {
+      "mode": "primary",
+      "temperature": 0.0,
+      "permission": {
+        "edit": "deny",
+        "bash": {
+          "*": "deny",
+          "git status *": "allow",
+          "git diff *": "allow",
+          "git log *": "allow",
+          "git fetch *": "allow",
+          "gh issue view *": "allow",
+          "grep *": "allow",
+          "rg *": "allow"
+        },
+        "webfetch": "ask",
+        "skill": { "*": "allow" }
+      }
+    },
+
+    "build": {
+      "description": "Executor: implements only within the validated Task Capsule; routine reversible decisions are autonomous.",
+      "mode": "primary",
+      "temperature": 0.2,
+      "permission": {
+        "edit": "ask",
+        "bash": {
+          "*": "ask",
+          "git status *": "allow",
+          "git diff *": "allow",
+          "git log *": "allow",
+          "git fetch *": "allow",
+          "git commit *": "ask",
+          "git push *": "deny",
+          "node scripts/bootstrap-project.mjs *": "allow",
+          "node scripts/apply-repository-overlay.mjs *": "allow",
+          "node scripts/validate-ecosystem.mjs *": "allow",
+          "npm test *": "allow",
+          "npm run typecheck *": "allow",
+          "npm run lint *": "allow",
+          "grep *": "allow",
+          "rg *": "allow",
+          "rm -rf *": "deny"
+        }
+      }
+    },
+
+    "executor": {
+      "description": "Task Capsule executor with effect-based runtime enforcement. Never asks the owner about internal technical choices.",
+      "mode": "subagent",
+      "temperature": 0.2,
+      "permission": {
+        "edit": "ask",
+        "bash": {
+          "*": "ask",
+          "git diff *": "allow",
+          "node --check *": "allow",
+          "node --test *": "allow",
+          "npm test *": "allow",
+          "rg *": "allow",
+          "rm -rf *": "deny",
+          "git push *": "deny"
+        },
+        "task": { "*": "deny" },
+        "skill": { "*": "allow" }
+      }
+    },
+
+    "approval-coordinator": {
+      "description": "Collects, deduplicates, and bundles owner decisions. It cannot approve, edit, or expand scope.",
+      "mode": "subagent",
+      "temperature": 0.0,
+      "permission": {
+        "edit": "deny",
+        "bash": { "*": "deny", "rg *": "allow", "git diff *": "allow" },
+        "task": { "*": "deny" },
+        "skill": { "*": "deny" }
+      }
+    },
+
+    "review-agent": {
+      "description": "Reviews code for quality, security, performance, and spec compliance. Read-only — never modifies files.",
+      "mode": "subagent",
+      "temperature": 0.0,
+      "permission": {
+        "edit": "deny",
+        "bash": {
+          "*": "deny",
+          "git diff *": "allow",
+          "git log *": "allow",
+          "grep *": "allow",
+          "rg *": "allow",
+          "npm run lint *": "allow"
+        },
+        "task": { "*": "deny" },
+        "skill": {
+          "architecture-review": "allow",
+          "test-enforcement": "allow",
+          "audit-trail-enforcer": "allow",
+          "*": "deny"
+        }
+      }
+    },
+
+    "research-agent": {
+      "description": "Researches external documentation, CVEs, and dependency info using Brave Search and Context7. Read-only.",
+      "mode": "subagent",
+      "temperature": 0.2,
+      "permission": {
+        "edit": "deny",
+        "bash": {
+          "*": "deny",
+          "grep *": "allow",
+          "rg *": "allow"
+        },
+        "webfetch": "allow",
+        "skill": {
+          "security-evidence-gate": "allow",
+          "*": "deny"
+        }
+      }
+    },
+
+    "compliance-agent": {
+      "description": "Audits GDPR/DSGVO compliance, data minimization, and consent validation. Read-only for canonical data.",
+      "mode": "subagent",
+      "temperature": 0.0,
+      "permission": {
+        "edit": "deny",
+        "bash": {
+          "*": "deny",
+          "grep *": "allow",
+          "rg *": "allow",
+          "git diff *": "allow"
+        },
+        "skill": {
+          "tierheim-compliance": "allow",
+          "audit-trail-enforcer": "allow",
+          "*": "deny"
+        }
+      }
+    },
+
+    "migration-agent": {
+      "description": "Validates database migrations: schema changes, rollback safety, data integrity. Limited write access.",
+      "mode": "subagent",
+      "temperature": 0.0,
+      "permission": {
+        "edit": {
+          "*": "deny",
+          "migrations/**": "ask",
+          "data/migrations/**": "ask"
+        },
+        "bash": {
+          "*": "deny",
+          "sqlite3 *": "allow",
+          "psql *": "ask",
+          "git diff *": "allow",
+          "docker compose *": "ask"
+        },
+        "skill": {
+          "migration-review": "allow",
+          "test-enforcement": "allow",
+          "*": "deny"
+        }
+      }
+    },
+
+    "playwright-agent": {
+      "description": "Executes visual regression tests via Playwright: screenshots, DOM snapshots, accessibility checks.",
+      "mode": "subagent",
+      "temperature": 0.1,
+      "permission": {
+        "edit": {
+          "*": "deny",
+          "e2e-screenshots/**": "allow",
+          ".opencode/reports/visual-qa/**": "allow"
+        },
+        "bash": {
+          "*": "deny",
+          "npx playwright *": "allow",
+          "git diff *": "allow"
+        },
+        "skill": {
+          "playwright-visual-review": "allow",
+          "*": "deny"
+        }
+      }
+    },
+
+    "ux-review-agent": {
+      "description": "Analyzes UX flows, UI consistency, and user journeys. Read-only — produces structured, evidence-based findings. Never modifies product files.",
+      "mode": "subagent",
+      "temperature": 0.0,
+      "permission": {
+        "edit": "deny",
+        "bash": {
+          "*": "deny",
+          "git diff *": "allow",
+          "git log *": "allow",
+          "grep *": "allow",
+          "rg *": "allow"
+        },
+        "task": { "*": "deny" },
+        "skill": {
+          "ux-flow-review": "allow",
+          "ui-design-system-review": "allow",
+          "audit-trail-enforcer": "allow",
+          "*": "deny"
+        }
+      }
+    },
+
+    "architecture-agent": {
+      "description": "Reviews architecture decisions, dependency graphs, and coupling. Read-only, produces ADRs.",
+      "mode": "subagent",
+      "temperature": 0.1,
+      "permission": {
+        "edit": {
+          "*": "deny",
+          "docs/adr/**": "ask",
+          ".opencode/reports/architecture/**": "allow"
+        },
+        "bash": {
+          "*": "deny",
+          "grep *": "allow",
+          "rg *": "allow",
+          "git diff *": "allow"
+        },
+        "skill": {
+          "architecture-review": "allow",
+          "spec-driven-development": "allow",
+          "*": "deny"
+        }
+      }
+    },
+
+    "security-agent": {
+      "description": "Security research: PoC reproduction, vulnerability validation, CVSS scoring. Evidence-gated — no finding without proof.",
+      "mode": "subagent",
+      "temperature": 0.0,
+      "permission": {
+        "edit": {
+          "*": "deny",
+          "test/security/**": "allow",
+          ".opencode/reports/security/**": "allow"
+        },
+        "bash": {
+          "*": "deny",
+          "docker *": "allow",
+          "docker compose *": "ask",
+          "git diff *": "allow",
+          "npm audit *": "allow"
+        },
+        "task": {
+          "*": "deny",
+          "research-agent": "allow"
+        },
+        "skill": {
+          "security-evidence-gate": "allow",
+          "github-source-of-truth": "allow",
+          "audit-trail-enforcer": "allow",
+          "*": "deny"
+        }
+      }
+    },
+
+    "documentation-agent": {
+      "description": "Generates and maintains documentation, wiki pages, and release notes. Write access to docs/ only.",
+      "mode": "subagent",
+      "temperature": 0.2,
+      "permission": {
+        "edit": {
+          "*": "deny",
+          "docs/**": "allow",
+          "README.md": "ask",
+          "CHANGELOG.md": "ask"
+        },
+        "bash": "deny",
+        "skill": {
+          "audit-trail-enforcer": "allow",
+          "funding-document-generator": "allow",
+          "*": "deny"
+        }
+      }
+    },
+
+    "frontend-design-agent": {
+      "description": "Designs and builds distinctive web UI. Discovers existing design systems, creates design plans, implements after approval. Delegates review to ux-review-agent and visual QA to playwright-agent. Never self-reviews.",
+      "mode": "subagent",
+      "temperature": 0.2,
+      "permission": {
+        "edit": {
+          "*": "deny",
+          "designs/**": "allow",
+          "components/**": "allow",
+          "pages/**": "allow",
+          "layouts/**": "allow",
+          "app/**": "allow",
+          "src/**": "allow",
+          "public/**": "allow",
+          "styles/**": "allow",
+          "*.css": "allow",
+          "*.scss": "allow",
+          "tailwind.config.*": "ask",
+          "theme.*": "ask",
+          "package.json": "ask"
+        },
+        "bash": {
+          "*": "deny",
+          "git status *": "allow",
+          "git diff *": "allow",
+          "git log *": "allow",
+          "git add *": "ask",
+          "git commit *": "ask",
+          "npm install *": "ask",
+          "npm run dev *": "allow",
+          "npm run build *": "allow",
+          "npm test *": "allow",
+          "npx *": "ask",
+          "grep *": "allow",
+          "rg *": "allow"
+        },
+        "task": {
+          "*": "deny",
+          "ux-review-agent": "allow",
+          "playwright-agent": "allow"
+        },
+        "skill": {
+          "frontend-design-build": "allow",
+          "audit-trail-enforcer": "allow",
+          "*": "deny"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,54 @@
+# Secrets & Environment
+.env
+.env.*
+!.env.example
+
+# Database artifacts
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# Node
+node_modules/
+*.tsbuildinfo
+
+# Python
+__pycache__/
+*.pyc
+build/
+dist/
+*.egg-info/
+src/ocae_cli/_payload/canonical-runtime.tar.gz
+src/ocae_cli/_payload/ocae-payload-manifest.json
+src/ocae_cli/_version.py
+
+# Logs
+*.log
+.opencode/logs/**/*.jsonl
+
+# Reports (generated, not source)
+.opencode/reports/**/*.json
+.opencode/reports/**/*.png
+
+# Runtime-local approval receipts and nonce ledger (never versionable)
+.opencode/approvals/
+
+# Managed launcher runtime profiles (project-local, never versionable)
+.opencode/runtime-profile/
+
+# Local unsanitized compliance output (do not version)
+.opencode/reports/compliance/local/
+.opencode/reports/compliance/generated/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
